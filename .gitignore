@@ -1,0 +1,25 @@
+# --- personal: never shared ---
+Recorder/
+recordings/
+logs/
+ui_state.json
+my_fleet.txt
+# source/working audio (big; parked features)
+Star Citizen Audio/
+# warning tones: source not confirmed yet - keep out until it is
+sounds/missile.wav
+sounds/lock.wav
+# --- generated ---
+cache/
+.venv/
+__pycache__/
+*.pyc
+data/*.bak
+data/*.tmp
+build/
+dist/
+*.spec.bak
+HANDOFF.md
+release/
+art/concept*.png
+_private/

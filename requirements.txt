@@ -1,0 +1,7 @@
+grpcio==1.85.4
+protobuf==7.36.2
+# two-layer sound mixer
+sounddevice==0.5.6
+numpy==2.4.6
+# only needed if you drop .proto files (not .desc) into the schema folder
+grpcio-tools==1.85.4

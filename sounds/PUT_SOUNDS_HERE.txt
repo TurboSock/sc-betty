@@ -1,0 +1,4 @@
+Put your WAV sound files in this folder:
+  missile.wav  lock.wav  pull_up.wav  terrain.wav
+  sink_rate.wav  too_low_gear.wav  proximity.wav  hit.wav
+Missing files play a beep instead. Names can be changed in settings.toml.
