@@ -30,7 +30,8 @@ It opens the SC Betty window. The first time, it installs itself first (about a 
 - **One row per alert:** **Mute**, a **volume slider** (0–200 %) and a **Test** button.
   Test always plays, even when muted, at the slider's volume. Your settings are saved in
   `ui_state.json` and also used by `Run Betty.bat`. Nothing is switched off in `settings.toml`
-  right now.
+  right now. The window opens sized to fit above the taskbar; if the alerts don't all fit,
+  their list scrolls (mouse wheel or scrollbar). Drag the window taller to see more at once.
 - **Recorder:** **Start recording** saves everything the game sends until you press
   **Stop recording**, into `Recorder\` (`rec_<date>_<time>.jsonl`, plus a
   `_fields.json` summary). **Open folder** opens it. Closing the window stops and saves a
