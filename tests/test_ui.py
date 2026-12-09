@@ -156,6 +156,45 @@ class TestWindow(unittest.TestCase):
             config.save_ui_state = real_save
             root.destroy()
 
+    def test_resizable_and_alert_list_scrolls(self):
+        # 38 alert rows are taller than a 1080p screen: the window must fit and the list scroll
+        import tkinter as tk
+        from helpers import settings
+        from betty.ui import BettyWindow, Worker, window_chrome, work_area
+        st = settings()
+        e, p, s = run([])
+        worker = Worker(st, FakeConn(), s, e, Recorder(tempfile.mkdtemp()))
+        root = tk.Tk()
+        root.withdraw()
+        real_save = config.save_ui_state
+        config.save_ui_state = lambda state: None
+        try:
+            win = BettyWindow(root, st, worker, p, {"volumes": {}, "mutes": [], "master": 100})
+            root.update_idletasks()
+            self.assertEqual(root.resizable(), (True, True))
+            self.assertEqual(len(win.rows), len(st["engine"]["priority"]))
+            list_h = win.alert_list.winfo_reqheight()
+            region = [float(v) for v in win.alert_canvas.cget("scrollregion").split()]
+            self.assertEqual(region[3], list_h)                       # every row can be scrolled to
+            for col in range(6):                                      # titles sit above their columns
+                self.assertEqual(win.alert_head.grid_bbox(col, 0)[2], win.alert_list.grid_bbox(col, 0)[2])
+            left, top, right, bottom = work_area(root)
+            self.assertLessEqual(root.winfo_reqheight() + window_chrome(root), bottom - top)
+            clipped = win.alert_canvas.winfo_reqheight() < list_h
+            self.assertEqual(bool(win.alert_scroll.grid_info()), clipped)   # scrollbar only if needed
+        finally:
+            config.save_ui_state = real_save
+            root.destroy()
+
+
+class TestFitToScreen(unittest.TestCase):
+    def test_alert_list_height(self):
+        from betty.ui import MIN_ROWS, alert_list_height
+        self.assertEqual(alert_list_height(1000, 300, 1400, 25), 1000)            # all of it fits
+        self.assertEqual(alert_list_height(1000, 300, 1048, 25), 725)             # 29 whole rows fit
+        self.assertEqual(alert_list_height(1000, 300, 350, 25), MIN_ROWS * 25)    # tiny screen: 4 rows
+        self.assertEqual(alert_list_height(50, 300, 320, 25), 50)                 # short list: as is
+
 
 if __name__ == "__main__":
     unittest.main()

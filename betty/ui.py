@@ -4,6 +4,9 @@
   - one row per alert: Mute, a volume slider (0-200 %), and a Test button
   - a Record button: records everything the game sends, until you press it again
 
+The window opens sized to fit above the taskbar; if the alerts don't all fit, their list scrolls
+(mouse wheel or scrollbar). Drag the window taller to see more rows at once.
+
 Your volumes and mutes are saved in ui_state.json and also used by Run Betty.bat.
 The game connection, the alert engine and the sound all run exactly as in Run Betty.bat,
 on a background thread; the window only shows things and passes on your clicks.
@@ -76,8 +79,9 @@ class BettyWindow:
         self.root, self.settings, self.worker, self.player = root, settings, worker, player
         self.ui_state = ui_state
         root.title("SC Betty")
-        root.resizable(False, False)
         set_icon(root)
+        root.columnconfigure(0, weight=1)
+        root.rowconfigure(2, weight=1)                # the alert list takes any height you give the window
         pad = {"padx": 10, "pady": 4}
 
         # ---------------------------------------------------------------- status
@@ -104,26 +108,42 @@ class BettyWindow:
 
         # ---------------------------------------------------------------- alerts
         box = ttk.LabelFrame(root, text=" Alerts ")
-        box.grid(row=2, column=0, sticky="we", **pad)
+        box.grid(row=2, column=0, sticky="nsew", **pad)
+        box.columnconfigure(0, weight=1)
+        box.rowconfigure(1, weight=1)
+        # master volume and the column titles stay put; the alert rows below them scroll
+        head = self.alert_head = ttk.Frame(box)
+        head.grid(row=0, column=0, sticky="w")
         # Master: scales every alert at once (on top of each alert's own slider)
-        ttk.Label(box, text="MASTER VOLUME", font=("Segoe UI", 9, "bold"), width=26).grid(
+        ttk.Label(head, text="MASTER VOLUME", font=("Segoe UI", 9, "bold"), width=26).grid(
             row=0, column=0, sticky="w", padx=6, pady=(4, 2))
         self.master_var = tk.IntVar(value=int(round(ui_state.get("master", 100))))
-        self.master_val = ttk.Label(box, text=f"{self.master_var.get()} %", width=6)
-        self.master_scale = ttk.Scale(box, from_=0, to=200, length=180,
+        self.master_val = ttk.Label(head, text=f"{self.master_var.get()} %", width=6)
+        self.master_scale = ttk.Scale(head, from_=0, to=200, length=180,
                                       command=lambda v: self.on_master(float(v)))
         self.master_scale.set(self.master_var.get())
         self.master_scale.grid(row=0, column=2, padx=6, pady=(4, 2))
         self.master_val.grid(row=0, column=3)
-        ttk.Button(box, text="Reset audio", command=self.reset_audio).grid(
+        ttk.Button(head, text="Reset audio", command=self.reset_audio).grid(
             row=0, column=4, columnspan=2, sticky="w", padx=6, pady=(4, 2))
-        ttk.Separator(box).grid(row=1, column=0, columnspan=6, sticky="we", pady=4)
-        ttk.Label(box, text="Alert").grid(row=2, column=0, sticky="w", padx=6)
-        ttk.Label(box, text="Mute").grid(row=2, column=1)
-        ttk.Label(box, text="Volume").grid(row=2, column=2)
+        ttk.Separator(head).grid(row=1, column=0, columnspan=6, sticky="we", pady=4)
+        ttk.Label(head, text="Alert").grid(row=2, column=0, sticky="w", padx=6)
+        ttk.Label(head, text="Mute").grid(row=2, column=1)
+        ttk.Label(head, text="Volume").grid(row=2, column=2)
+        # the alert rows live in a frame inside a canvas, so they can scroll
+        canvas = self.alert_canvas = tk.Canvas(box, highlightthickness=0, borderwidth=0)
+        canvas.grid(row=1, column=0, sticky="nsew")
+        self.alert_scroll = ttk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        self.alert_scroll.grid(row=1, column=1, sticky="ns")
+        canvas.configure(yscrollcommand=self.alert_scroll.set)
+        self.alert_list = ttk.Frame(canvas)
+        canvas.create_window(0, 0, window=self.alert_list, anchor="nw")
         self.rows = {}
-        for i, name in enumerate(settings["engine"]["priority"], start=3):
-            self._alert_row(box, i, name)
+        for i, name in enumerate(settings["engine"]["priority"]):
+            self._alert_row(self.alert_list, i, name)
+        self.alert_list.bind("<Configure>", self._alerts_resized)
+        canvas.bind("<Configure>", self._alerts_resized)
+        root.bind_all("<MouseWheel>", self._on_wheel, add="+")
 
         # ---------------------------------------------------------------- recorder
         rec = ttk.LabelFrame(root, text=" Recorder - everything the game sends ")
@@ -138,7 +158,67 @@ class BettyWindow:
         ttk.Button(rec, text="Open folder", command=self.open_folder).grid(row=0, column=3, padx=6)
 
         root.protocol("WM_DELETE_WINDOW", self.close)
+        self._fit_to_screen()
         self.refresh()
+
+    # ---------------------------------------------------------------- window size / scrolling
+    def _fit_to_screen(self):
+        """Open the window at a height that fits above the taskbar. If all the alerts don't fit, the
+        list shows as many whole rows as do and scrolls; dragging the window taller shows more."""
+        root, canvas, rows = self.root, self.alert_canvas, self.alert_list
+        self._line_up_columns()
+        list_h = rows.winfo_reqheight()
+        row_h = max(1, round(list_h / max(1, len(self.rows))))
+        canvas.configure(width=rows.winfo_reqwidth(), height=list_h, yscrollincrement=row_h)
+        self.alert_scroll.grid_remove()
+        root.update_idletasks()
+        rest_h = root.winfo_reqheight() - list_h      # everything in the window except the alert rows
+        left, top, right, bottom = work_area(root)
+        chrome = window_chrome(root)
+        shown_h = alert_list_height(list_h, rest_h + chrome, bottom - top, row_h)
+        canvas.configure(height=shown_h)
+        if shown_h < list_h:
+            self.alert_scroll.grid()
+        root.update_idletasks()
+        root.minsize(root.winfo_reqwidth(), rest_h + min(list_h, MIN_ROWS * row_h))
+        if root.winfo_viewable():                     # Windows may have opened it too low: move it up
+            outer_h = root.winfo_reqheight() + chrome
+            if root.winfo_y() + outer_h > bottom:
+                root.geometry(f"+{root.winfo_x()}+{max(top, bottom - outer_h)}")
+
+    def _line_up_columns(self):
+        """The fixed header and the scrolling rows are two separate grids: give their columns the same
+        widths so the titles and the master slider sit right above the alert columns."""
+        head, rows = self.alert_head, self.alert_list
+        self.root.update_idletasks()
+        for col in range(6):
+            width = max(head.grid_bbox(col, 0)[2], rows.grid_bbox(col, 0)[2])
+            head.columnconfigure(col, minsize=width)
+            rows.columnconfigure(col, minsize=width)
+        self.root.update_idletasks()
+
+    def _alerts_resized(self, _event=None):
+        """Keep the scroll range matched to the list, and show the scrollbar only when it's needed."""
+        canvas, rows = self.alert_canvas, self.alert_list
+        canvas.configure(scrollregion=(0, 0, rows.winfo_reqwidth(), rows.winfo_reqheight()))
+        if canvas.winfo_height() > 1:                 # 1 = not on screen yet
+            if rows.winfo_reqheight() > canvas.winfo_height():
+                self.alert_scroll.grid()
+            else:
+                self.alert_scroll.grid_remove()
+
+    def _on_wheel(self, event):
+        """Mouse wheel anywhere over the alert list scrolls it (3 rows per notch, like Windows)."""
+        try:
+            under = self.root.winfo_containing(event.x_root, event.y_root)
+        except (KeyError, tk.TclError):              # a window tkinter doesn't know, e.g. a dialog
+            return
+        path = str(self.alert_canvas)
+        if under is None or not (str(under) == path or str(under).startswith(path + ".")):
+            return
+        notches = event.delta / 120
+        steps = -int(notches * 3) or (-1 if event.delta > 0 else 1)   # small touchpad moves: 1 row
+        self.alert_canvas.yview_scroll(steps, "units")
 
     def _alert_row(self, box, row, name):
         cfg = self.settings["alerts"][name]
@@ -302,6 +382,42 @@ class BettyWindow:
             self.rec_button.configure(text="Start recording")
             self.rec_dot.itemconfigure(self.rec_dot_id, fill=GREY)
         self.root.after(250, self.refresh)
+
+
+MIN_ROWS = 4          # the alert list never gets shorter than this many rows
+
+
+def alert_list_height(list_h, rest_h, screen_h, row_h):
+    """How tall to make the alert list (pixels). All of it, if the window then fits on the screen;
+    otherwise as many whole rows as fit (the rest scroll), but never fewer than MIN_ROWS.
+    rest_h = everything else in the window, title bar included."""
+    room = screen_h - rest_h
+    if list_h <= room:
+        return list_h
+    return min(list_h, max(MIN_ROWS * row_h, room // row_h * row_h))
+
+
+def work_area(root):
+    """(left, top, right, bottom) of the main screen without the taskbar, in pixels."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0):  # SPI_GETWORKAREA
+            return r.left, r.top, r.right, r.bottom
+    except (AttributeError, OSError, ValueError):     # not Windows
+        pass
+    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight() - 48
+
+
+def window_chrome(root):
+    """Pixels the title bar and border add to the window's height."""
+    if root.winfo_viewable():
+        top = root.winfo_rooty() - root.winfo_y()     # title bar + top border
+        side = root.winfo_rootx() - root.winfo_x()    # the bottom border is as thick as the sides
+        if top > 0:
+            return top + side
+    return int(root.winfo_fpixels("0.45i"))           # window not on screen yet: a typical title bar
 
 
 def set_icon(root):
