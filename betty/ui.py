@@ -138,6 +138,11 @@ class BettyWindow:
         self.rec_text.grid(row=0, column=2, sticky="w", padx=6)
         ttk.Button(rec, text="Open folder", command=self.open_folder).grid(row=0, column=3, padx=6)
 
+        # ---------------------------------------------------------------- footer (CIG Developer Terms)
+        from . import UNOFFICIAL
+        ttk.Label(root, text=UNOFFICIAL, foreground="#555", wraplength=560, justify="left",
+                  font=("Segoe UI", 8)).grid(row=4, column=0, sticky="w", padx=10, pady=(0, 8))
+
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 
@@ -345,8 +350,9 @@ def set_icon(root):
 def run_ui(settings, field_map, make_state, make_engine, make_player, get_schema, connect):
     """Build everything (same parts as Run Betty.bat) and open the window."""
     from .recorder import Recorder
+    from . import __version__
     root = tk.Tk()
-    root.title("SC Betty")
+    root.title(f"SC Betty {__version__}")
     set_icon(root)
     wait = ttk.Label(root, text="  Checking your Star Citizen version...  \n"
                                 "  (after a game patch this takes about a minute, once)  ", padding=20)

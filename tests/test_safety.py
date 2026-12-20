@@ -31,12 +31,11 @@ class TestReadOnly(unittest.TestCase):
 
 
 class TestLocalhostOnly(unittest.TestCase):
-    def test_only_the_ship_updater_uses_the_internet(self):
+    def test_nothing_uses_the_internet(self):
+        # CIG Developer Terms: no scraping of their services; SC Betty only talks to the game
         for path in glob.glob(os.path.join(APP, "betty", "*.py")):
             with open(path, encoding="utf-8") as f:
                 code = f.read()
-            if os.path.basename(path) == "update_ships.py":
-                continue
             for word in ("urllib", "requests", "http.client", "socket"):
                 self.assertNotIn("import " + word, code, path)
                 self.assertNotIn("from " + word, code, path)

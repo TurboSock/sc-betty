@@ -8,7 +8,6 @@ Commands (the .bat files run these for you):
     python -m betty show-fields              list every field the schema has
     python -m betty check                    check schema, field map and sound files
     python -m betty test-sounds              play each alert sound once
-    python -m betty update-ships             download the official ship sizes (internet)
     python -m betty show-fleet               which class Betty uses for each ship in my_fleet.txt
     python -m betty ui                       the window (what "SC Betty.bat" starts)
 """
@@ -80,7 +79,7 @@ def make_engine(settings, player):
     if db:
         log.info("ship list: %d ships (data/ships.json)", len(db))
     else:
-        log.warning("no ship list (data/ships.json) - run Update Ships.bat. Unknown ships = medium")
+        log.warning("no ship list (data/ships.json) - reinstall SC Betty. Unknown ships = medium")
     ships = ShipClasses(config.load_ship_classes(), settings["ship_classes"], db)
     return Engine(settings, player, ships)
 
@@ -231,18 +230,6 @@ def cmd_extract(args, settings, field_map):
     print("Next: run 'Check Setup.bat' to make sure field_map.toml still matches.")
 
 
-def cmd_update_ships(args, settings, field_map):
-    from .update_ships import URL, download, save
-    print(f"Downloading the official ship list from {URL} ...")
-    try:
-        ships = download()
-    except Exception as e:
-        print(f"Download failed ({e}). Your current ship list is unchanged.")
-        return 1
-    out = save(ships, config.ship_db_path())
-    print(f"Saved {out['count']} ships -> {config.ship_db_path()} (old list kept as ships.json.bak)")
-
-
 def cmd_show_fleet(args, settings, field_map):
     """Print the class Betty would use for each ship in my_fleet.txt, and why."""
     from .ships import load_ship_db
@@ -369,7 +356,6 @@ def main(argv=None):
     sub.add_parser("show-fields")
     sub.add_parser("check")
     sub.add_parser("test-sounds")
-    sub.add_parser("update-ships")
     sub.add_parser("show-fleet")
     sub.add_parser("ui")
     args = ap.parse_args(argv)
@@ -382,7 +368,7 @@ def main(argv=None):
         args.silent = False
     commands = {None: cmd_run, "run": cmd_run, "record": cmd_record, "replay": cmd_replay,
                 "extract-schema": cmd_extract, "show-fields": cmd_show_fields, "check": cmd_check,
-                "test-sounds": cmd_test_sounds, "update-ships": cmd_update_ships,
+                "test-sounds": cmd_test_sounds, 
                 "show-fleet": cmd_show_fleet, "ui": cmd_ui}
     return commands[args.cmd](args, settings, field_map) or 0
 

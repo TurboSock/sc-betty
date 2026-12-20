@@ -9,8 +9,11 @@ ship-systems calls, and more. You can turn off the in-game ship voice and let Be
 
 Made by **TurboSock**. Free, non-commercial fan project.
 
-> **Not affiliated with Cloud Imperium Games or Roberts Space Industries.** Star Citizen®,
-> Roberts Space Industries® and Cloud Imperium® are trademarks of Cloud Imperium Rights LLC.
+> **This project is unofficial and independent. It is neither endorsed nor supported by Roberts
+> Space Industries or Cloud Imperium Games.** Star Citizen®, Roberts Space Industries® and
+> Cloud Imperium® are trademarks of Cloud Imperium Rights LLC.
+>
+> For players **18 and over**. See [Your data and privacy](#your-data-and-privacy).
 
 ---
 
@@ -23,8 +26,7 @@ SC Betty sends it only to your own PC.
 
 - It **only reads**. It never sends commands to the game.
 - It **never touches the game process or its memory**. It doesn't inject anything and needs no mods.
-- It **only talks to your own PC**. It refuses any other address. The one exception is the
-  optional ship-list update, which downloads the public RSI ship matrix.
+- It **only talks to your own PC**. It refuses any other address and never uses the internet.
 - To learn your game version, it reads `StarCitizen.exe` **as a file on disk**, the same way
   copying the file would.
 
@@ -76,13 +78,37 @@ your own risk.
 | Ship voice | Quantum drive engaged / jump / travel complete / disengaged, all systems or each system online/offline |
 
 Every threshold, such as sink-rate timing per ship size or confirm delays, is in `settings.toml`
-with comments. Ship sizes come from the RSI ship matrix and `ship_classes.toml`.
+with comments. Ship sizes come from a ship list that ships with SC Betty (`data\ships.json`, from
+the RSI ship matrix, updated by hand for each release) and `ship_classes.toml`. A brand-new ship
+that isn't on the list yet is treated as medium until the next SC Betty update.
 
 ## Known limits
 
 - Built for **Star Citizen 5.0** (LIVE 5.0.205). 4.10 still works without a passphrase.
 - 5.0 also sends shields, hull health, quantum travel and location - SC Betty doesn't use them yet.
   It still doesn't send your own target locks, kills, ammo or heat.
+
+## Your data and privacy
+
+SC Betty is for players **18 and over**.
+
+**What it does:** it reads the flight data Star Citizen sends to your own PC (speed, altitude,
+landing gear, fuel, countermeasures, ship systems and so on) and plays a warning sound or voice
+line when something needs your attention. It never sends anything to the game.
+
+**How it uses your data:**
+- Everything stays **on your PC**. SC Betty has no account, no analytics, and never connects to
+  the internet, to Cloud Imperium, or to TurboSock.
+- It keeps, in its own folder: your volume settings (`ui_state.json`), your game telemetry
+  passphrase (`passphrase.txt`), a log of what happened (`logs\betty.log`), and recordings only
+  when you press **Start recording** (`Recorder\`).
+- To remove everything, delete the SC Betty folder. Change your passphrase any time with
+  **Regenerate Passphrase** in the game's options.
+- If you attach a log or recording to a bug report, you choose to share it, and it becomes public
+  on GitHub. A recording can include your location in the game and your character name, so look
+  before you post.
+
+**Questions, privacy or support:** open an [issue](../../issues) on SC Betty's GitHub page.
 
 ## Reporting a problem
 

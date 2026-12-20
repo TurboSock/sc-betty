@@ -5,7 +5,7 @@ Where the answer comes from, in this order:
   1. ship_classes.toml [no_ground_alerts]   - hover bikes etc. (start of the feed name)
   2. ship_classes.toml [ships] / [families] - YOUR overrides. Always win.
   3. data/ships.json                         - the official RSI ship-matrix sizes
-                                               (refresh with Update Ships.bat)
+                                               (comes with SC Betty, updated by hand per release)
   4. nothing matched                         - medium, and the name is logged ONCE.
 
 Official size -> class:  snub, small -> small   medium -> medium   large, capital -> heavy

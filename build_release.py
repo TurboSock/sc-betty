@@ -1,6 +1,6 @@
 """Build the public download: release\\SC-Betty-<version>-windows.zip
 
-    .venv\Scripts\python.exe build_release.py 1.0 [https://github.com/<user>/sc-betty]
+    .venv\Scripts\python.exe build_release.py 1.1 [https://github.com/<user>/sc-betty]
 
 What goes in: SC Betty.exe (no Python needed), the settings files, the ship/weapon tables, the
 schema for the current LIVE build, all voice sounds, and the ORIGINAL synth warning tones from
@@ -35,6 +35,7 @@ def offline_readme(text, url):
         text = text.replace("[Releases](../../releases)", "the Releases page of SC Betty's GitHub project")
         text = text.replace("Open an [issue](../../issues)", "Open an issue on SC Betty's GitHub project")
         text = text.replace("see [DEVELOPER.md](DEVELOPER.md)", "see DEVELOPER.md on SC Betty's GitHub project")
+        text = re.sub(r"\[([^\]]+)\]\(\.\./\.\./issues\)", r"\1 (Issues tab of SC Betty's GitHub project)", text)
     return text
 
 
