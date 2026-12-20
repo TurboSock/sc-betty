@@ -75,7 +75,7 @@ def main(version, url=""):
 
     # safety net: nothing personal may be in the package
     bad = [p for p in glob.glob(os.path.join(app, "**", "*"), recursive=True)
-           if os.path.basename(p) in ("ui_state.json", "my_fleet.txt", "HANDOFF.md", "betty.log")
+           if os.path.basename(p) in ("ui_state.json", "my_fleet.txt", "HANDOFF.md", "betty.log", "passphrase.txt")
            or os.sep + "Recorder" + os.sep in p + os.sep or os.sep + "logs" + os.sep in p + os.sep]
     if bad:
         raise SystemExit(f"personal files in the package, stopping: {bad}")

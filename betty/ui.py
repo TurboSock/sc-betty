@@ -93,13 +93,14 @@ class BettyWindow:
         self.alerts_now = ttk.Label(root, text="", font=("Segoe UI", 10, "bold"), foreground=RED)
         self.alerts_now.grid(row=1, column=0, sticky="w", padx=10)
 
-        # ---------------------------------------------------------------- game telemetry switch
+        # ---------------------------------------------------------------- game telemetry (5.0+)
         sw = ttk.Frame(top)                       # right under the light, where a new player looks first
         sw.grid(row=2, column=1, sticky="w", pady=(4, 0))
         self.switch_text = ttk.Label(sw, text="", foreground="#555")
         self.switch_text.grid(row=0, column=0, sticky="w")
-        self.switch_button = ttk.Button(sw, text="Switch game telemetry on", command=self.telemetry_on)
+        self.switch_button = ttk.Button(sw, text="Set passphrase...", command=self.set_passphrase)
         self.switch_button.grid(row=0, column=1, padx=8)
+        self._switch_checked = 0.0
         self._show_switch()
 
         # ---------------------------------------------------------------- alerts
@@ -237,33 +238,48 @@ class BettyWindow:
         finally:
             self.root.destroy()
 
-    # ---------------------------------------------------------------- telemetry switch
-    def _show_switch(self):
-        from . import telemetry_switch
-        if telemetry_switch.is_on():
-            self.switch_text.configure(text="Game telemetry switch: ON")
-            self.switch_button.grid_remove()
-        else:
-            self.switch_text.configure(text="Game telemetry switch: OFF")
-            self.switch_button.grid()
+    # ---------------------------------------------------------------- game telemetry (5.0+)
+    def _game_folder(self):
+        return self.settings.get("game", {}).get("folder", "")
 
-    def telemetry_on(self):
-        from . import telemetry_switch
-        if not messagebox.askokcancel(
-                "SC Betty",
-                "This sets the Windows setting GRPC_CLIENT_SERVER_ENABLED=true for your user, which makes "
-                "Star Citizen send its telemetry to this PC only (127.0.0.1).\n\n"
-                "It doesn't change any game files. You can undo it any time in Windows "
-                "(Edit environment variables for your account).\n\nSwitch it on?"):
+    def _show_switch(self):
+        """'Game Telemetry: ON | passphrase: from game profile' - read from the game's own profile."""
+        from . import passphrase
+        try:
+            on = passphrase.telemetry_enabled_in_game(self._game_folder())
+            found = passphrase.candidates(self._game_folder())
+        except Exception:
+            on, found = None, []
+        self.telemetry_option = on
+        game = {True: "ON", False: "OFF", None: "not set yet"}[on]
+        conn = getattr(self.worker.conn, "passphrase_source", None)
+        if conn:
+            pp = f"passphrase OK ({conn})"
+        elif found:
+            pp = "passphrase found (" + ", ".join(s for s, _ in found) + ")"
+        else:
+            pp = "no passphrase yet"
+        self.switch_text.configure(text=f"Game Telemetry option: {game}   |   {pp}")
+
+    def set_passphrase(self):
+        from tkinter import simpledialog
+        from . import passphrase
+        value = simpledialog.askstring(
+            "SC Betty - telemetry passphrase",
+            "Star Citizen 5.0 only sends its data to programs that know its passphrase.\n"
+            "SC Betty normally finds it by itself in your game profile.\n\n"
+            "If it can't: in the game open Options > Comms, FOIP, VR & Head Tracking, scroll to the end,\n"
+            "press 'Game Telemetry Passphrase' to copy it, and paste it here (Ctrl+V).\n\n"
+            "It stays on this PC (passphrase.txt in the SC Betty folder). Leave empty to forget it.",
+            parent=self.root)
+        if value is None:
             return
         try:
-            telemetry_switch.switch_on()
-        except OSError as e:
-            messagebox.showerror("SC Betty", f"Could not switch it on: {e}")
+            passphrase.save(value)
+        except ValueError as e:
+            messagebox.showerror("SC Betty", str(e))
             return
         self._show_switch()
-        messagebox.showinfo("SC Betty", "Done.\n\nNow fully quit the RSI Launcher (also from the tray icon "
-                                        "by the clock), start it again, and launch the game.")
 
     # ---------------------------------------------------------------- the 4x-a-second update
     def refresh(self):
@@ -283,11 +299,24 @@ class BettyWindow:
         elif w.conn.status == "CONNECTED":
             self.status.configure(text="No game data")
             self.detail.configure(text="Game found - spawn your character to start the data")
+        elif w.conn.status == "WRONG_PASSPHRASE":
+            self.status.configure(text="Passphrase refused")
+            self.detail.configure(text="The game didn't accept the passphrase - press 'Set passphrase...'")
+        elif w.conn.status == "NO_PASSPHRASE":
+            self.status.configure(text="Passphrase needed")
+            self.detail.configure(text="Game found, but no passphrase - press 'Set passphrase...'")
+        elif w.conn.status == "GAME_NO_PASSPHRASE":
+            self.status.configure(text="No game data")
+            self.detail.configure(text="The game hasn't made its passphrase yet - set Game Telemetry to Yes")
         else:
             self.status.configure(text="No game data")
-            from . import telemetry_switch
-            self.detail.configure(text="Game not running" if telemetry_switch.is_on()
-                                  else "Telemetry switch is OFF - press the button below")
+            self.detail.configure(
+                text="Game Telemetry is OFF in the game's options (Comms, FOIP, VR & Head Tracking)"
+                if getattr(self, "telemetry_option", None) is False else
+                "Game not running - or switch on Game Telemetry in the game's options")
+        if now - self._switch_checked > 5:           # re-read the game profile every 5 s
+            self._switch_checked = now
+            self._show_switch()
         active = [NICE.get(a, a) for a in w.engine.active_alerts()] if receiving else []
         self.alerts_now.configure(text=("ACTIVE: " + ", ".join(active)) if active else "")
 

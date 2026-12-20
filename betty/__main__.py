@@ -114,8 +114,11 @@ def _make_player(settings, silent=False):
 
 def connect(settings, schema):
     from .connection import TelemetryConnection
+    from . import passphrase
     c = settings["connection"]
-    return TelemetryConnection(schema, c["host"], c["port"], c["retry_seconds"]).start()
+    folder = settings.get("game", {}).get("folder", "")
+    return TelemetryConnection(schema, c["host"], c["port"], c["retry_seconds"],
+                               passphrases=lambda: passphrase.candidates(folder)).start()
 
 
 # ---------------------------------------------------------------- commands
@@ -147,8 +150,15 @@ def cmd_run(args, settings, field_map):
 
 
 def status_line(conn, state, engine, now):
+    if conn.status == "WRONG_PASSPHRASE":
+        return "PASSPHRASE REFUSED by the game - set it in the SC Betty window or passphrase.txt (see README)"
+    if conn.status == "NO_PASSPHRASE":
+        return "PASSPHRASE NEEDED - the game wants one; set it in the SC Betty window (see README)"
+    if conn.status == "GAME_NO_PASSPHRASE":
+        return "WAITING   the game hasn't made its passphrase yet (Game Telemetry = Yes in its options)"
     if conn.status != "CONNECTED":
-        return f"WAITING   for the game on {conn.target} (is telemetry switched on? see README)"
+        return (f"WAITING   for the game on {conn.target} (Game Telemetry = Yes in the game's options? "
+                "see README)")
     fps = conn.fps(now)
     if fps == 0:
         return "CONNECTED  0 frames/s - spawn your character to start the stream"
