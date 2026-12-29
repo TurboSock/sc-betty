@@ -1,7 +1,7 @@
 # SC Betty - SHIP CLASSES: YOUR OVERRIDES
 #
 # Ships are classified AUTOMATICALLY from the official RSI ship matrix (data/ships.json,
-# refresh with Update Ships.bat):
+# comes with SC Betty and is updated by hand for each release):
 #     snub, small -> small      medium -> medium      large, capital -> heavy
 # Everything in THIS file always wins over the automatic size.
 #
