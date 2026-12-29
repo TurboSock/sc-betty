@@ -177,6 +177,12 @@ default = "ANNUNCIATOR_STATE_UNSPECIFIED"
 strip_prefix = "ANNUNCIATOR_STATE_"
 checked = "seen: NOMINAL / MAJOR_FLASHING during combat"
 
+[fields.radr]
+path = "vehicle.state.annunciators.radr"
+default = "ANNUNCIATOR_STATE_UNSPECIFIED"
+strip_prefix = "ANNUNCIATOR_STATE_"
+checked = "5.0: radar warning receiver (RWR) – MINOR = radar lock detected, MAJOR = enemy radar lock detected"
+
 # G-safe and ESP: "enabled" = YOUR setting, "active" = what the flight computer does right now.
 # The game forces BOTH off for the whole quantum jump (2026-12-08 Corsair 17:31:13-17:35:09; F8C
 # 2026-11-29 jumps too) - the only signal that covers the whole jump in every ship. G-safe alone

@@ -36,8 +36,8 @@ missing_field_after_seconds = 30   # see field_map.toml
 # Most urgent first. Only the most urgent active alert plays at a time.
 # There are two sound layers: the looping warnings (missile, lock) play in the background,
 # and the spoken callouts play ON TOP. The most urgent of each kind plays.
-priority = ["pull_up", "terrain", "missile", "chaff", "lock", "sink_rate", "too_low_gear",
-            "surfaces_warning", "drives_critical", "drives_damaged", "weapon_inop",
+priority = ["pull_up", "terrain", "missile", "radar_alert", "chaff", "lock", "radar_warn", "sink_rate",
+            "too_low_gear", "surfaces_warning", "drives_critical", "drives_damaged", "weapon_inop",
             "flares_out", "chaff_out", "bingo_fuel", "bingo_quantum", "boost_low",
             "flares_low", "chaff_low", "decoupled", "coupled", "touchdown", "takeoff", "gear_up", "gear_down",
             "vtol_on", "vtol_off", "wings_out", "wings_in", "atmo_enter", "atmo_leave",
@@ -124,6 +124,9 @@ light_on = ["MINOR_FLASHING", "MINOR_ON", "MAJOR_FLASHING", "MAJOR_ON"]   # "lig
 # GUESS (not yet seen in a recording): MISL light major = missile inbound, minor = locked on.
 missile_inbound = ["MAJOR_FLASHING", "MAJOR_ON"]
 missile_lock = ["MINOR_FLASHING", "MINOR_ON"]
+# RWR: RADR light states - MINOR = radar lock detected, MAJOR = enemy radar lock detected
+radar_warn = ["MINOR_ON", "MINOR_FLASHING"]
+radar_alert = ["MAJOR_ON", "MAJOR_FLASHING"]
 gear_up = ["RETRACTED", "RETRACTING"]
 # Which countermeasure is which. In Star Citizen DECOY = flares, NOISE = chaff.
 countermeasure_types = { chaff = "NOISE", flares = "DECOY" }
@@ -430,3 +433,21 @@ quiet_seconds = 180           # speaks only after 3 minutes with NO hits. Every 
 repeat_seconds = 0
 cooldown_seconds = 0
 confirm_seconds = 0.3         # HIT light on this long counts as a hit
+
+[alerts.radar_warn]           # Radar lock detected (MINOR_ON)
+enabled = true
+sound = "radar_warn.wav"
+loop = false
+quiet_seconds = 30
+repeat_seconds = 0
+cooldown_seconds = 0
+confirm_seconds = 0.2
+
+[alerts.radar_alert]          # Enemy radar lock detected (MAJOR_ON)
+enabled = true
+sound = "radar_alert.wav"
+loop = false
+quiet_seconds = 30
+repeat_seconds = 0
+cooldown_seconds = 0
+confirm_seconds = 0.2

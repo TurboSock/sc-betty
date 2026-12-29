@@ -11,8 +11,9 @@ WAV files.
 **Hard rules, built into the code:**
 - It only ever **reads** the stream. It never sends commands to the game. The only call it
   makes is `TelemetryStream`, and there is a test that checks this.
-- It only talks to **this PC**. Any other address in `settings.toml` is refused. The one
-  exception is `Update Ships.bat`, which you run yourself to download the public ship list.
+- It only talks to **this PC**. Any other address in `settings.toml` is refused, and no module
+  imports any internet library (a test checks this). The Star Citizen Developer Terms forbid
+  scraping CIG's services, so there is no ship-list downloader.
 - It never touches the game's process or memory (Easy Anti-Cheat). The schema tool only reads
   `StarCitizen.exe` as a file on disk.
 
@@ -217,9 +218,9 @@ WAV files they play the fallback beep; mute them in the window if that annoys yo
   `ANVL_Hornet_F7C_Mk2` → "F7C Hornet Mk II". The log says which entry it picked. A ship it
   can't match is medium, and the log says once: `unknown ship model 'XXXX' - using medium.
   Add it to ship_classes.toml`.
-- **`Update Ships.bat`** downloads a fresh list when CIG adds ships. **This is the only part
-  of SC Betty that uses the internet**, and it only runs when you start it. The old list is
-  kept as `data\ships.json.bak`.
+- **New ships:** the list ships with SC Betty and is updated **by hand** before a release
+  (edit `data\ships.json`, or add the model to `ship_classes.toml`). SC Betty itself never
+  downloads anything.
 - **`Show My Fleet.bat`** prints, for every ship in `my_fleet.txt`, the class Betty would use,
   its sink-rate / pull-up seconds, the ship-list entry it matched, and why (official size or
   your override). Names that only partly match are flagged `CHECK`. Edit `my_fleet.txt` to add
@@ -414,15 +415,14 @@ ec_20261129_002227.jsonl`):**
 SC Betty.bat                                              THE LAUNCHER - opens the window
 Install.bat / Run Betty.bat / Record.bat / Replay.bat     console versions
 Extract Schema.bat / Check Setup.bat / Show Fields.bat    after a patch
-Update Ships.bat                                          refresh official ship sizes (internet)
 Show My Fleet.bat                                         class Betty uses for each of your ships
 Test Sounds.bat                                           hear every alert sound
-Run Tests.bat                                             202 tests
+Run Tests.bat                                             all tests
 settings.toml   every threshold        field_map.toml   where each value lives
 ship_classes.toml   your size overrides + no-ground-alerts list + wing guns
 weapon_names.toml   feed gun name -> spoken name clip (for "Size 2, Tarantula, INOP")
 my_fleet.txt        your ships, for Show My Fleet.bat
-data\ships.json     official ship sizes (Update Ships.bat)
+data\ships.json     official ship sizes (updated by hand per release)
 schema\         the game's schema      sounds\          your WAVs (not shared)
 Recorder\       your recordings        logs\betty.log   what happened
 ui_state.json   volumes / mutes from the window
@@ -431,7 +431,7 @@ betty\          the program:
   state.py        merges frames, field map, missing-field handling
   rules.py        one small function per alert       engine.py   confirm, mute, cooldown, priority
   filters.py      radar-altitude spike filter        ships.py    ship sizes + name matching
-  update_ships.py the only internet code (ship list download)
+  passphrase.py   finds / saves the Game Telemetry passphrase
   sound.py        two-layer mixer, fallback player, beep
   ui.py           the window
   signals.py      memory for status callouts (boost ready, fuel armed, countermeasure max)       schema.py / extract_schema.py

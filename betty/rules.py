@@ -72,6 +72,14 @@ def hit(s, cfg, states):
     """HIT light on."""
     return Result(_in(s.get("hit_light"), states["light_on"]))
 
+def radar_warn(s, cfg, states):
+    """RADR light MINOR: radar lock detected."""
+    return Result(_in(s.get("radr"), states["radar_warn"]))
+
+
+def radar_alert(s, cfg, states):
+    """RADR light MAJOR: enemy radar lock detected."""
+    return Result(_in(s.get("radr"), states["radar_alert"]))
 
 def time_to_impact(s, min_descent_mps):
     """Seconds until the ground at the current descent speed - or None.
@@ -413,6 +421,8 @@ RULES = {
     "flares_low":   (flares_low,   [["countermeasures"]]),
     "flares_out":   (flares_out,   [["countermeasures"]]),
     "hit":          (hit,          [["hit_light"]]),
+    "radar_warn":   (radar_warn,   [["radr"]]),
+    "radar_alert":  (radar_alert,  [["radr"]]),
 }
 
 
